@@ -7,5 +7,4 @@ __pycache__/
 mobile/android/.gradle/
 mobile/android/app/build/
 mobile/android/local.properties
-TracNghiemOnTap.exe
 *.apk
