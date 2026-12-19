@@ -742,9 +742,10 @@
       <div style="display:grid; gap:10px; margin-bottom:10px;">
         <input id="geminiKeyInput" type="password" placeholder="AIza..." style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px;" />
         <select id="geminiModelSelect" style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:#fff;">
-          <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Mặc định - Nhanh & chính xác)</option>
-          <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh, miễn phí hạn mức cao)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (Suy luận sâu cho câu khó)</option>
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Siêu nhanh ~2s/nhóm)</option>
+          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Nhanh)</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash (Cân bằng)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Mới nhất, dễ quá tải)</option>
         </select>
       </div>
       <div id="aiStatusBox" class="feedback-box info hidden" style="margin-top:8px; margin-bottom:10px;"></div>
@@ -1389,7 +1390,7 @@
       }
 
       btnStart.disabled = true;
-      const batchSize = 15;
+      const batchSize = 20;
       let solvedTotal = 0;
 
       try {

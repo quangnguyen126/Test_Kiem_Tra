@@ -274,9 +274,10 @@
       <div style="display:grid; gap:8px;">
         <input id="geminiKeyInput" type="password" placeholder="AIza..." />
         <select id="geminiModelSelect">
-          <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Mặc định)</option>
-          <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (Suy luận sâu)</option>
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Siêu nhanh)</option>
+          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Nhanh)</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash (Cân bằng)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Mới nhất)</option>
         </select>
       </div>
       <div id="aiStatusBox" class="feedback info hidden"></div>
@@ -867,10 +868,10 @@
       btn.disabled = true;
 
       try {
-        for (let i = 0; i < unanswered.length; i += 15) {
-          const batch = unanswered.slice(i, i + 15);
+        for (let i = 0; i < unanswered.length; i += 20) {
+          const batch = unanswered.slice(i, i + 20);
           status.className = 'feedback info';
-          status.textContent = `Đang giải ${i + 1}–${Math.min(i + 15, unanswered.length)} / ${unanswered.length} câu...`;
+          status.textContent = `Đang giải ${i + 1}–${Math.min(i + 20, unanswered.length)} / ${unanswered.length} câu...`;
           status.classList.remove('hidden');
 
           const promptItems = batch.map(q => `Câu ${q.number}: ${q.prompt}\n` + q.options.map(o => `${o.label}. ${o.text}`).join('\n')).join('\n\n');

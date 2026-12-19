@@ -84,10 +84,18 @@ def build_copy_prompt(questions: list[dict]) -> str:
     return "\n".join(lines).strip()
 
 
+FALLBACK_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+]
+
+
 def solve_batch_with_gemini(
     questions_batch: list[dict],
     api_key: str,
-    model: str = "gemini-3.8-flash",
+    model: str = "gemini-3.5-flash-lite",
 ) -> dict[int, dict[str, str]]:
     """Solve a batch of questions via Gemini REST API and return {number: {answer, explanation}}."""
     if not api_key or not api_key.strip():
@@ -103,39 +111,56 @@ def solve_batch_with_gemini(
         prompt_items.append(f"Câu {num}: {q['prompt']}\n{opts_str}")
 
     instruction = (
-        "Bạn là chuyên gia giải đề trắc nghiệm. Hãy phân tích kỹ từng câu hỏi bên dưới và chọn 1 đáp án đúng nhất.\n"
-        "Trả về MỘT mảng JSON (JSON array), mỗi phần tử có dạng:\n"
-        '{"number": <số câu>, "answer": "<A/B/C/D>", "explanation": "<giải thích ngắn gọn bằng tiếng Việt 1-2 câu>"}\n\n'
+        "Bạn là chuyên gia giải đề trắc nghiệm. Hãy chọn 1 đáp án đúng nhất (chỉ 1 chữ cái A/B/C/D) và giải thích ngắn gọn 1 câu bằng tiếng Việt cho mỗi câu:\n\n"
         + "\n\n".join(prompt_items)
     )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": instruction}]}],
         "generationConfig": {
             "temperature": 0.1,
             "responseMimeType": "application/json",
+            "responseSchema": {
+                "type": "ARRAY",
+                "items": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "number": {"type": "INTEGER"},
+                        "answer": {"type": "STRING"},
+                        "explanation": {"type": "STRING"},
+                    },
+                    "required": ["number", "answer", "explanation"],
+                },
+            },
         },
     }
 
+    models_to_try = [model] + [m for m in FALLBACK_MODELS if m != model]
     resp = None
     last_error = None
-    for attempt in range(4):
+
+    for candidate_model in models_to_try:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{candidate_model}:generateContent"
         try:
-            resp = requests.post(
+            r = requests.post(
                 url,
                 params={"key": api_key.strip()},
                 json=payload,
-                timeout=60,
+                timeout=25,
             )
-            if resp.status_code in (429, 500, 502, 503, 504):
-                last_error = RuntimeError(f"Lỗi Gemini API ({resp.status_code}): quá tải hoặc giới hạn tốc độ.")
-                time.sleep(3 * (2 ** attempt))
+            if r.status_code == 200:
+                resp = r
+                break
+            if r.status_code in (404, 429, 500, 502, 503, 504):
+                last_error = RuntimeError(f"Model {candidate_model} lỗi ({r.status_code})")
+                if r.status_code == 429:
+                    time.sleep(2)
                 continue
+            resp = r
             break
         except requests.RequestException as exc:
-            last_error = RuntimeError(f"Lỗi kết nối mạng: {exc}")
-            time.sleep(2 * (2 ** attempt))
+            last_error = RuntimeError(f"Lỗi kết nối ({candidate_model}): {exc}")
+            continue
 
     if resp is None:
         raise last_error or RuntimeError("Không thể kết nối tới Gemini API.")
