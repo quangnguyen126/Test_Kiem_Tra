@@ -77,7 +77,7 @@ class QuizApi:
         except Exception as exc:
             return {"error": str(exc)}
 
-    def solve_batch_ai(self, questions_batch: list[dict], api_key: str, model: str = "gemini-2.5-flash") -> dict:
+    def solve_batch_ai(self, questions_batch: list[dict], api_key: str, model: str = "gemini-3.8-flash") -> dict:
         try:
             results = solve_batch_with_gemini(questions_batch, api_key=api_key, model=model)
             save_api_key(api_key)

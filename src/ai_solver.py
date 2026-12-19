@@ -87,7 +87,7 @@ def build_copy_prompt(questions: list[dict]) -> str:
 def solve_batch_with_gemini(
     questions_batch: list[dict],
     api_key: str,
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.8-flash",
 ) -> dict[int, dict[str, str]]:
     """Solve a batch of questions via Gemini REST API and return {number: {answer, explanation}}."""
     if not api_key or not api_key.strip():
