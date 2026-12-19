@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ôn Tập Trắc Nghiệm</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --green-border: #86efac;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fca5a5;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fcd34d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 32px;
+    }
+    .hidden { display: none !important; }
+    button { font-family: inherit; cursor: pointer; border: none; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .brand-dot {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff; display: grid; place-items: center; font-size: 14px;
+    }
+    .stats-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .pill.green { color: var(--green); background: var(--green-bg); border-color: var(--green-border); }
+    .pill.red { color: var(--red); background: var(--red-bg); border-color: var(--red-border); }
+    .pill.blue { color: var(--primary); background: var(--primary-soft); border-color: #bfdbfe; }
+    .pill.amber { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-border); }
+
+    .btn {
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+    .container { max-width: 720px; margin: 14px auto; padding: 0 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .hero { text-align: center; padding: 24px 18px; }
+    .hero h1 { font-size: 20px; margin: 10px 0 6px; }
+    .hero p { font-size: 13.5px; color: var(--muted); margin-bottom: 18px; }
+
+    textarea, input[type="text"], input[type="password"], select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-family: inherit; font-size: 14px; background: #fff;
+    }
+    textarea { min-height: 150px; resize: vertical; }
+
+    .alert-banner {
+      background: var(--amber-bg); border: 1px solid var(--amber-border);
+      color: #92400e; padding: 12px; border-radius: 12px; margin-bottom: 12px;
+      font-size: 13px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .progress-track { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #16a34a); width: 0%; transition: width 0.2s; }
+
+    .q-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .q-badge { font-size: 12.5px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 3px 10px; border-radius: 999px; }
+    .q-prompt { font-size: 16px; font-weight: 600; margin-bottom: 14px; white-space: pre-line; }
+
+    .options-list { display: grid; gap: 9px; }
+    .option-btn {
+      width: 100%; text-align: left; background: var(--surface-2);
+      border: 2px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; color: var(--text);
+    }
+    .option-btn:disabled { opacity: 1; }
+    .opt-letter {
+      flex-shrink: 0; width: 26px; height: 26px; border-radius: 7px;
+      background: #fff; border: 1px solid #cbd5e1; display: grid; place-items: center;
+      font-weight: 700; font-size: 13px;
+    }
+    .option-btn.selected-neutral { border-color: var(--primary); background: var(--primary-soft); }
+    .option-btn.selected-neutral .opt-letter { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .option-btn.correct { border-color: var(--green); background: var(--green-bg); }
+    .option-btn.correct .opt-letter { background: var(--green); color: #fff; border-color: var(--green); }
+    .option-btn.wrong { border-color: var(--red); background: var(--red-bg); }
+    .option-btn.wrong .opt-letter { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .feedback { margin-top: 12px; padding: 11px 13px; border-radius: 10px; font-size: 13.5px; }
+    .feedback.correct { background: var(--green-bg); border: 1px solid var(--green-border); color: #166534; }
+    .feedback.wrong { background: var(--red-bg); border: 1px solid var(--red-border); color: #991b1b; }
+    .feedback.info { background: var(--primary-soft); border: 1px solid #bfdbfe; color: #1e40af; }
+
+    .nav-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+
+    .palette-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-height: 220px; overflow-y: auto; margin-top: 10px; }
+    .pal-btn {
+      position: relative; height: 34px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .pal-btn.current { outline: 2px solid var(--primary); }
+    .pal-btn.correct { background: var(--green); color: #fff; border-color: var(--green); }
+    .pal-btn.wrong { background: var(--red); color: #fff; border-color: var(--red); }
+    .pal-btn.neutral { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .pal-btn.flagged::after { content: "★"; position: absolute; top: -4px; right: -2px; font-size: 10px; color: #f59e0b; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: grid; place-items: center; z-index: 50; padding: 16px;
+    }
+    .modal-card { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 460px; }
+    .modal-card h3 { font-size: 17px; margin-bottom: 6px; }
+    .modal-card p { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="brand-dot">✓</div>
+        <span>Ôn Tập Trắc Nghiệm</span>
+      </div>
+      <div id="topHomeBtns" class="hidden">
+        <button class="btn btn-sm btn-outline" onclick="goHome()">Đổi đề</button>
+      </div>
+    </div>
+
+    <div id="quizStatsBar" class="hidden">
+      <div class="stats-row" style="margin-bottom:6px;">
+        <span class="pill" id="statProgress">0/0</span>
+        <span class="pill green" id="statCorrect">Đúng: 0</span>
+        <span class="pill red" id="statWrong">Sai: 0</span>
+        <span class="pill blue" id="statScore">0.0/10</span>
+        <span class="pill amber hidden" id="statTimer">⏱ 00:00</span>
+      </div>
+      <div class="topbar-row" style="justify-content:flex-start; gap:6px;">
+        <button class="btn btn-sm btn-outline" id="btnExamMode" onclick="toggleExamMode()">Ôn tập</button>
+        <button class="btn btn-sm btn-primary hidden" id="btnSubmitExam" onclick="submitExam()">Nộp bài</button>
+        <button class="btn btn-sm btn-outline" onclick="shuffleQuiz()">Trộn đề</button>
+        <button class="btn btn-sm btn-warn" id="btnRetryWrong" onclick="retryWrongOnly()" disabled>Làm lại sai</button>
+        <button class="btn btn-sm btn-warn" id="btnRetryFlagged" onclick="retryFlaggedOnly()" disabled>★ (0)</button>
+        <button class="btn btn-sm btn-danger" onclick="resetQuiz()">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="homeScreen" class="container">
+    <div id="resumeBanner" class="alert-banner hidden">
+      <span id="resumeText">Bạn có bài làm dở.</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-sm btn-primary" onclick="resumeSavedSession()">▶ Làm tiếp</button>
+        <button class="btn btn-sm btn-outline" onclick="discardSavedSession()">Bỏ qua</button>
+      </div>
+    </div>
+
+    <div class="card hero">
+      <div style="font-size:38px;">📄</div>
+      <h1>Biến tài liệu thành bài trắc nghiệm</h1>
+      <p>Chọn file Word (.docx) hoặc Text (.txt), hoặc dán trực tiếp nội dung câu hỏi để ôn tập ngay trên điện thoại.</p>
+
+      <input type="file" id="fileInput" accept=".docx,.txt,.md" class="hidden" onchange="handleFileSelect(event)" />
+      <div style="display:grid; gap:10px; margin-bottom:14px;">
+        <button class="btn btn-primary" style="padding:12px;" onclick="document.getElementById('fileInput').click()">📂 Chọn file (.docx, .txt)</button>
+        <button class="btn btn-outline" style="padding:12px;" onclick="togglePasteBox()">📋 Dán văn bản câu hỏi</button>
+      </div>
+
+      <div id="homeError" class="feedback wrong hidden" style="text-align:left; margin-bottom:10px;"></div>
+
+      <div id="pasteBox" class="hidden" style="text-align:left; margin-top:12px;">
+        <textarea id="pasteInput" placeholder="Dán câu hỏi và đáp án vào đây..."></textarea>
+        <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="loadPastedText()">Tạo bài kiểm tra</button>
+      </div>
+    </div>
+  </main>
+
+  <main id="quizScreen" class="container hidden">
+    <div id="missingAnswerBanner" class="alert-banner hidden">
+      <span id="missingAnswerText"></span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary" onclick="openAiModal()">✨ AI giải nhanh</button>
+        <button class="btn btn-sm btn-outline" onclick="copyAiPrompt()">📋 Copy Prompt</button>
+        <button class="btn btn-sm btn-warn" onclick="openAnswerKeyModal()">+ Nhập đáp án</button>
+      </div>
+    </div>
+
+    <div id="summaryBanner" class="card hidden" style="text-align:center; background:linear-gradient(135deg,#eff6ff,#f0fdf4);">
+      <div style="font-size:14px; font-weight:600; color:var(--muted);">🎉 Hoàn thành bài kiểm tra!</div>
+      <div id="summaryScoreText" style="font-size:28px; font-weight:800; color:var(--primary); margin:4px 0;">0.0 / 10</div>
+      <div id="summaryDetailText" style="font-size:13.5px; margin-bottom:12px;"></div>
+      <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary" onclick="resetQuiz()">🔄 Reset làm lại</button>
+        <button class="btn btn-sm btn-warn" id="btnSummaryRetryWrong" onclick="retryWrongOnly()">🎯 Ôn câu sai</button>
+      </div>
+    </div>
+
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div id="questionsContainer"></div>
+
+    <div class="nav-footer">
+      <button class="btn btn-outline" id="btnPrev" onclick="prevQuestion()">← Trước</button>
+      <span id="focusCounter" style="font-size:13px; font-weight:600; color:var(--muted);"></span>
+      <button class="btn btn-primary" id="btnNext" onclick="nextQuestion()">Tiếp →</button>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong style="font-size:13.5px;">Danh sách câu hỏi</strong>
+        <span id="paletteCount" style="font-size:12px; color:var(--muted);">0 câu</span>
+      </div>
+      <input id="searchQuestionInput" type="text" placeholder="🔍 Tìm câu hỏi..." oninput="renderPaletteOnly()" />
+      <div class="palette-grid" id="paletteGrid"></div>
+    </div>
+  </main>
+
+  <div id="answerKeyModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Nhập bảng đáp án</h3>
+      <p>Dán đáp án dạng <code>1.D 2.C 3.A</code> hoặc từng chữ cái.</p>
+      <textarea id="answerKeyInput" placeholder="1. D  2. C  3. A ..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeAnswerKeyModal()">Hủy</button>
+        <button class="btn btn-primary" onclick="submitAnswerKey()">Áp dụng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="aiSolverModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>✨ AI Giải Đáp Án (Gemini)</h3>
+      <p>Nhập Gemini API Key (tự lưu trên máy) để AI giải và viết giải thích ngắn.</p>
+      <div style="display:grid; gap:8px;">
+        <input id="geminiKeyInput" type="password" placeholder="AIza..." />
+        <select id="geminiModelSelect">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Suy luận sâu)</option>
+        </select>
+      </div>
+      <div id="aiStatusBox" class="feedback info hidden"></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeAiModal()">Đóng</button>
+        <button class="btn btn-primary" id="btnStartAi" onclick="runAiSolver()">Bắt đầu giải</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="promptModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>📋 Prompt câu hỏi</h3>
+      <p id="promptCopyNotice">Copy đoạn văn bản dưới đây dán vào ChatGPT / Gemini web:</p>
+      <textarea id="promptOutput" readonly></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="closePromptModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_KEY = 'tn_ontap_mobile_session_v1';
+    const API_KEY_STORAGE = 'tn_ontap_gemini_key';
+
+    const state = {
+      originalQuestions: [],
+      questions: [],
+      answers: {},
+      flagged: {},
+      currentIndex: 0,
+      examMode: false,
+      examSubmitted: false,
+      timerInterval: null,
+      secondsLeft: 0,
+      fileName: '',
+      isWrongRetryMode: false,
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s && s.questions && s.questions.length > 0) {
+            const done = Object.keys(s.answers || {}).length;
+            document.getElementById('resumeText').textContent =
+              `Đang làm dở "${s.fileName || 'Bài kiểm tra'}" (${done}/${s.questions.length} câu).`;
+            document.getElementById('resumeBanner').classList.remove('hidden');
+          }
+        }
+      } catch (e) {}
+    });
+
+    function persistSession() {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          originalQuestions: state.originalQuestions,
+          questions: state.questions,
+          answers: state.answers,
+          flagged: state.flagged,
+          currentIndex: state.currentIndex,
+          fileName: state.fileName,
+          isWrongRetryMode: state.isWrongRetryMode,
+        }));
+      } catch (e) {}
+    }
+
+    function resumeSavedSession() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+        if (!s || !s.questions) return;
+        state.originalQuestions = cloneQuestions(s.originalQuestions || s.questions);
+        state.questions = cloneQuestions(s.questions);
+        state.answers = s.answers || {};
+        state.flagged = s.flagged || {};
+        state.currentIndex = s.currentIndex || 0;
+        state.fileName = s.fileName || 'Bài kiểm tra';
+        state.isWrongRetryMode = Boolean(s.isWrongRetryMode);
+        state.examMode = false;
+        state.examSubmitted = false;
+        stopTimer();
+        showQuizUI();
+        renderAll();
+      } catch (e) {}
+    }
+
+    function discardSavedSession() {
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById('resumeBanner').classList.add('hidden');
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('homeError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function togglePasteBox() {
+      document.getElementById('pasteBox').classList.toggle('hidden');
+    }
+
+    async function handleFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      document.getElementById('homeError').classList.add('hidden');
+
+      const name = file.name.toLowerCase();
+      if (name.endsWith('.docx')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = String(reader.result).split(',')[1] || '';
+          if (window.AndroidBridge && window.AndroidBridge.extractDocxJson) {
+            const jsonStr = window.AndroidBridge.extractDocxJson(base64);
+            const data = JSON.parse(jsonStr);
+            if (data.error) { showError(data.error); return; }
+            const parsed = parseParagraphObjects(data.paragraphs || [], data.tableAnswers || {});
+            parsed.file_name = file.name;
+            initQuiz(parsed);
+          } else {
+            showError('Đọc file .docx cần chạy trong ứng dụng APK Android.');
+          }
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const text = await file.text();
+        const paragraphs = text.split(/\r?\n/).map(t => ({ text: t }));
+        const parsed = parseParagraphObjects(paragraphs, {});
+        parsed.file_name = file.name;
+        initQuiz(parsed);
+      }
+      event.target.value = '';
+    }
+
+    function loadPastedText() {
+      const text = document.getElementById('pasteInput').value.trim();
+      if (!text) { showError('Vui lòng dán nội dung câu hỏi.'); return; }
+      const paragraphs = text.split(/\r?\n/).map(t => ({ text: t }));
+      const parsed = parseParagraphObjects(paragraphs, {});
+      parsed.file_name = 'Văn bản đã dán';
+      initQuiz(parsed);
+    }
+
+    function parseParagraphObjects(paragraphs, tableAnswers) {
+      const reKeyHeader = /^(?:ĐÁP\s*ÁN(?:\s*CHI\s*TIẾT)?|BẢNG\s*ĐÁP\s*ÁN|ANSWER\s*KEY|KEY)\s*[:.\-–—]?$/i;
+      const reKeyPair = /(?:Câu\s*)?(\d{1,4})\s*[.:\-)\s]\s*([A-Fa-f])(?![A-Za-zÀ-ỹ])/gi;
+      const reInlineAns = /^(?:Đáp\s*án(?:\s*đúng)?|ĐA|Answer|Ans|Key)\s*[:.\-–—]?\s*\(?([A-Fa-f])\)?(?:\s*[.):\-–—]\s*(.*)|\s+(.*))?$/i;
+      const reArrowAns = /^(?:=>|->|→)\s*\(?([A-Fa-f])\)?(?:\s*(.*))?$/i;
+      const reExp = /^(?:Giải\s*thích|Hướng\s*dẫn|Explanation|Ghi\s*chú|Note)\s*[:.\-–—]\s*(.+)$/i;
+      const reQPrefix = /^(?:Câu(?:\s*hỏi)?|Question|Q|Bài)\s*(\d{1,4})\s*[.:\-)]\s*(.+)$/i;
+      const reNumQ = /^(\d{1,4})\s*[.)]\s+(.+)$/;
+      const reOptStart = /^(\*?)\s*\(?([A-Fa-f])\s*(\*?)\s*[.):\-]\s*(.+)$/;
+      const reMultiOpt = /\s+(?=\*?\(?[B-Fb-f]\*?[.):])/;
+
+      const questions = [];
+      const keyMap = { ...tableAnswers };
+      let currentQ = null;
+      let inKeySection = false;
+
+      const finalize = () => {
+        if (!currentQ) return;
+        if (!currentQ.answer) {
+          const starred = currentQ.options.filter(o => o._star);
+          if (starred.length === 1) currentQ.answer = starred[0].label;
+          else {
+            for (const k of ['_hl', '_col', '_ul', '_bold']) {
+              const m = currentQ.options.filter(o => o[k]);
+              if (m.length === 1) { currentQ.answer = m[0].label; break; }
+            }
+          }
+        }
+        currentQ.options.forEach(o => { delete o._star; delete o._hl; delete o._col; delete o._ul; delete o._bold; });
+        if (currentQ.options.length >= 2) questions.push(currentQ);
+        currentQ = null;
+      };
+
+      for (const p of paragraphs) {
+        const line = (p.text || '').trim();
+        if (!line) continue;
+        if (reKeyHeader.test(line)) { finalize(); inKeySection = true; continue; }
+        if (inKeySection) {
+          const pairs = [...line.matchAll(reKeyPair)];
+          if (pairs.length > 0) {
+            pairs.forEach(m => { keyMap[parseInt(m[1], 10)] = m[2].toUpperCase(); });
+            continue;
+          }
+          if (reQPrefix.test(line)) inKeySection = false;
+          else continue;
+        }
+        const mAns = line.match(reInlineAns) || line.match(reArrowAns);
+        if (mAns && currentQ) {
+          currentQ.answer = mAns[1].toUpperCase();
+          const extra = (mAns[2] || mAns[3] || '').trim();
+          if (extra) {
+            const me = extra.match(reExp);
+            currentQ.explanation = me ? me[1].trim() : extra;
+          }
+          continue;
+        }
+        const mExp = line.match(reExp);
+        if (mExp && currentQ) {
+          currentQ.explanation = currentQ.explanation ? `${currentQ.explanation}\n${mExp[1].trim()}` : mExp[1].trim();
+          continue;
+        }
+        const mQ = line.match(reQPrefix);
+        if (mQ) {
+          finalize();
+          currentQ = { number: parseInt(mQ[1], 10), prompt: mQ[2].trim(), options: [], answer: null, explanation: '' };
+          continue;
+        }
+        let parts = [line];
+        if (reOptStart.test(line)) {
+          const sp = line.split(reMultiOpt).map(s => s.trim()).filter(Boolean);
+          if (sp.length > 1 && sp.every(s => reOptStart.test(s))) parts = sp;
+        }
+        if (reOptStart.test(parts[0]) && currentQ) {
+          for (const optLine of parts) {
+            const mo = optLine.match(reOptStart);
+            if (!mo) continue;
+            let textClean = mo[4].trim();
+            let star = Boolean(mo[1] || mo[3]);
+            if (textClean.startsWith('*') && !textClean.startsWith('**')) { star = true; textClean = textClean.slice(1).trim(); }
+            if (textClean.endsWith('*') && !textClean.endsWith('**')) { star = true; textClean = textClean.slice(0, -1).trim(); }
+            currentQ.options.push({
+              label: mo[2].toUpperCase(),
+              text: textClean,
+              _star: star,
+              _hl: parts.length === 1 && Boolean(p.isHighlighted),
+              _col: parts.length === 1 && Boolean(p.isColored),
+              _ul: parts.length === 1 && Boolean(p.isUnderlined),
+              _bold: parts.length === 1 && Boolean(p.isBold),
+            });
+          }
+          continue;
+        }
+        const mNum = line.match(reNumQ);
+        if (mNum && (!currentQ || currentQ.options.length >= 2)) {
+          finalize();
+          currentQ = { number: parseInt(mNum[1], 10), prompt: mNum[2].trim(), options: [], answer: null, explanation: '' };
+          continue;
+        }
+        if (currentQ) {
+          if (currentQ.options.length > 0) currentQ.options[currentQ.options.length - 1].text += ' ' + line;
+          else currentQ.prompt += '\n' + line;
+        }
+      }
+      finalize();
+
+      questions.forEach(q => {
+        if (!q.answer && keyMap[q.number]) q.answer = keyMap[q.number];
+      });
+      return { questions, total: questions.length };
+    }
+
+    function cloneQuestions(list) {
+      return list.map(q => ({ ...q, options: q.options.map(o => ({ ...o })) }));
+    }
+
+    function showQuizUI() {
+      document.getElementById('homeScreen').classList.add('hidden');
+      document.getElementById('quizScreen').classList.remove('hidden');
+      document.getElementById('quizStatsBar').classList.remove('hidden');
+      document.getElementById('topHomeBtns').classList.remove('hidden');
+    }
+
+    function initQuiz(data) {
+      if (!data.questions || data.questions.length === 0) {
+        showError('Không tìm thấy câu hỏi trắc nghiệm nào trong tài liệu.');
+        return;
+      }
+      state.originalQuestions = cloneQuestions(data.questions);
+      state.questions = cloneQuestions(data.questions);
+      state.answers = {};
+      state.flagged = {};
+      state.currentIndex = 0;
+      state.fileName = data.file_name || 'Bài kiểm tra';
+      state.isWrongRetryMode = false;
+      state.examMode = false;
+      state.examSubmitted = false;
+      stopTimer();
+      showQuizUI();
+      persistSession();
+      renderAll();
+    }
+
+    function goHome() {
+      stopTimer();
+      document.getElementById('quizScreen').classList.add('hidden');
+      document.getElementById('quizStatsBar').classList.add('hidden');
+      document.getElementById('topHomeBtns').classList.add('hidden');
+      document.getElementById('homeScreen').classList.remove('hidden');
+    }
+
+    function shuffleQuiz() {
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const arr = cloneQuestions(state.questions);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      arr.forEach(q => {
+        const correctOpt = q.options.find(o => o.label === q.answer);
+        for (let i = q.options.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [q.options[i], q.options[j]] = [q.options[j], q.options[i]];
+        }
+        q.options.forEach((o, idx) => { o.label = letters[idx] || String.fromCharCode(65 + idx); });
+        if (correctOpt) {
+          const m = q.options.find(o => o === correctOpt);
+          if (m) q.answer = m.label;
+        }
+      });
+      state.questions = arr;
+      state.answers = {};
+      state.currentIndex = 0;
+      persistSession();
+      renderAll();
+    }
+
+    function resetQuiz() {
+      state.questions = cloneQuestions(state.originalQuestions);
+      state.answers = {};
+      state.currentIndex = 0;
+      state.isWrongRetryMode = false;
+      state.examSubmitted = false;
+      if (state.examMode) startTimer(Math.max(10, Math.ceil(state.questions.length * 0.75)) * 60);
+      persistSession();
+      renderAll();
+    }
+
+    function retryWrongOnly() {
+      const wrong = state.questions.filter((_, i) => state.answers[i] && state.answers[i].isCorrect === false);
+      if (wrong.length === 0) return;
+      state.questions = cloneQuestions(wrong);
+      state.answers = {};
+      state.currentIndex = 0;
+      state.isWrongRetryMode = true;
+      state.examMode = false;
+      state.examSubmitted = false;
+      stopTimer();
+      persistSession();
+      renderAll();
+    }
+
+    function retryFlaggedOnly() {
+      const flagged = state.originalQuestions.filter(q => state.flagged[q.number]);
+      if (flagged.length === 0) return;
+      state.questions = cloneQuestions(flagged);
+      state.answers = {};
+      state.currentIndex = 0;
+      state.isWrongRetryMode = true;
+      state.examMode = false;
+      state.examSubmitted = false;
+      stopTimer();
+      persistSession();
+      renderAll();
+    }
+
+    function toggleFlag(num) {
+      if (state.flagged[num]) delete state.flagged[num];
+      else state.flagged[num] = true;
+      persistSession();
+      renderAll();
+    }
+
+    function startTimer(secs) {
+      stopTimer();
+      state.secondsLeft = secs;
+      const el = document.getElementById('statTimer');
+      el.classList.remove('hidden');
+      const tick = () => {
+        const m = String(Math.floor(state.secondsLeft / 60)).padStart(2, '0');
+        const s = String(state.secondsLeft % 60).padStart(2, '0');
+        el.textContent = `⏱ ${m}:${s}`;
+      };
+      tick();
+      state.timerInterval = setInterval(() => {
+        if (state.secondsLeft <= 1) { state.secondsLeft = 0; tick(); submitExam(); return; }
+        state.secondsLeft--;
+        tick();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+      const el = document.getElementById('statTimer');
+      if (el && !state.examMode) el.classList.add('hidden');
+    }
+
+    function toggleExamMode() {
+      state.examMode = !state.examMode;
+      state.examSubmitted = false;
+      state.answers = {};
+      state.currentIndex = 0;
+      if (state.examMode) startTimer(Math.max(10, Math.ceil(state.questions.length * 0.75)) * 60);
+      else stopTimer();
+      renderAll();
+    }
+
+    function submitExam() {
+      if (!state.examMode) return;
+      state.examSubmitted = true;
+      stopTimer();
+      renderAll();
+    }
+
+    function selectOption(qIdx, label) {
+      if (state.examMode ? state.examSubmitted : Boolean(state.answers[qIdx])) return;
+      const q = state.questions[qIdx];
+      state.answers[qIdx] = { selectedLabel: label, isCorrect: q.answer ? label === q.answer : null };
+      persistSession();
+      renderAll();
+    }
+
+    function prevQuestion() { if (state.currentIndex > 0) { state.currentIndex--; renderAll(); } }
+    function nextQuestion() { if (state.currentIndex < state.questions.length - 1) { state.currentIndex++; renderAll(); } }
+    function jumpTo(idx) { state.currentIndex = idx; renderAll(); }
+
+    function renderAll() {
+      const total = state.questions.length;
+      const answeredCount = Object.keys(state.answers).length;
+      let correct = 0, wrong = 0, gradable = 0;
+      state.questions.forEach((q, i) => {
+        if (q.answer) gradable++;
+        const r = state.answers[i];
+        if (r) { if (r.isCorrect === true) correct++; else if (r.isCorrect === false) wrong++; }
+      });
+
+      const missing = total - gradable;
+      const missEl = document.getElementById('missingAnswerBanner');
+      if (missing > 0) {
+        missEl.classList.remove('hidden');
+        document.getElementById('missingAnswerText').textContent = `Có ${missing}/${total} câu chưa có đáp án.`;
+      } else missEl.classList.add('hidden');
+
+      const hideLive = state.examMode && !state.examSubmitted;
+      const score = gradable > 0 ? ((correct / gradable) * 10).toFixed(1) : '0.0';
+      document.getElementById('statProgress').textContent = `${answeredCount}/${total}`;
+      document.getElementById('statCorrect').textContent = hideLive ? 'Đúng: ?' : `Đúng: ${correct}`;
+      document.getElementById('statWrong').textContent = hideLive ? 'Sai: ?' : `Sai: ${wrong}`;
+      document.getElementById('statScore').textContent = hideLive ? '--/10' : `${score}/10`;
+      document.getElementById('progressFill').style.width = `${total ? (answeredCount / total) * 100 : 0}%`;
+
+      document.getElementById('btnExamMode').textContent = state.examMode ? 'Thi thử' : 'Ôn tập';
+      document.getElementById('btnSubmitExam').classList.toggle('hidden', !state.examMode || state.examSubmitted);
+      document.getElementById('btnRetryWrong').disabled = hideLive || wrong === 0;
+
+      const flaggedCount = state.originalQuestions.filter(q => state.flagged[q.number]).length;
+      const btnF = document.getElementById('btnRetryFlagged');
+      btnF.textContent = `★ (${flaggedCount})`;
+      btnF.disabled = flaggedCount === 0;
+
+      const sumEl = document.getElementById('summaryBanner');
+      if ((state.examMode && state.examSubmitted) || (!state.examMode && answeredCount === total && total > 0 && gradable > 0)) {
+        sumEl.classList.remove('hidden');
+        document.getElementById('summaryScoreText').textContent = `${score} / 10`;
+        document.getElementById('summaryDetailText').textContent = `Đúng ${correct}/${gradable} câu • Sai ${wrong} câu`;
+        document.getElementById('btnSummaryRetryWrong').classList.toggle('hidden', wrong === 0);
+      } else sumEl.classList.add('hidden');
+
+      const q = state.questions[state.currentIndex];
+      const rec = state.answers[state.currentIndex];
+      const answered = Boolean(rec);
+      const reveal = answered && (!state.examMode || state.examSubmitted);
+      const isFlagged = Boolean(state.flagged[q.number]);
+
+      const container = document.getElementById('questionsContainer');
+      container.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="q-header">
+          <span class="q-badge">Câu ${state.isWrongRetryMode ? q.number : state.currentIndex + 1} / ${total}</span>
+          <button class="btn btn-sm ${isFlagged ? 'btn-warn' : 'btn-outline'}" onclick="toggleFlag(${q.number})">
+            ${isFlagged ? '★ Đã gắn cờ' : '☆ Gắn cờ'}
+          </button>
+        </div>
+        <div class="q-prompt">${escapeHtml(q.prompt)}</div>
+      `;
+
+      const list = document.createElement('div');
+      list.className = 'options-list';
+      q.options.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'option-btn';
+        b.disabled = state.examMode ? state.examSubmitted : answered;
+        if (reveal) {
+          if (q.answer) {
+            if (opt.label === q.answer) b.classList.add('correct');
+            else if (opt.label === rec.selectedLabel && !rec.isCorrect) b.classList.add('wrong');
+          } else if (opt.label === rec.selectedLabel) b.classList.add('selected-neutral');
+        } else if (answered && opt.label === rec.selectedLabel) b.classList.add('selected-neutral');
+        b.innerHTML = `<span class="opt-letter">${opt.label}</span><span>${escapeHtml(opt.text)}</span>`;
+        b.onclick = () => selectOption(state.currentIndex, opt.label);
+        list.appendChild(b);
+      });
+      card.appendChild(list);
+
+      if (reveal) {
+        const fb = document.createElement('div');
+        if (!q.answer) {
+          fb.className = 'feedback info';
+          fb.innerHTML = `<strong>Đã chọn ${rec.selectedLabel}.</strong> Chưa có đáp án.`;
+        } else if (rec.isCorrect) {
+          fb.className = 'feedback correct';
+          fb.innerHTML = `<strong>✓ Chính xác!</strong>` + (q.explanation ? `<div style="margin-top:4px;"><em>Giải thích:</em> ${escapeHtml(q.explanation)}</div>` : '');
+        } else {
+          const co = q.options.find(o => o.label === q.answer);
+          fb.className = 'feedback wrong';
+          fb.innerHTML = `<strong>✗ Sai rồi!</strong> Đáp án đúng: <strong>${co ? co.label + '. ' + escapeHtml(co.text) : q.answer}</strong>` +
+            (q.explanation ? `<div style="margin-top:4px;"><em>Giải thích:</em> ${escapeHtml(q.explanation)}</div>` : '');
+        }
+        card.appendChild(fb);
+      }
+      container.appendChild(card);
+
+      document.getElementById('btnPrev').disabled = state.currentIndex === 0;
+      document.getElementById('btnNext').disabled = state.currentIndex >= total - 1;
+      document.getElementById('focusCounter').textContent = `${state.currentIndex + 1} / ${total}`;
+      renderPaletteOnly();
+    }
+
+    function renderPaletteOnly() {
+      const total = state.questions.length;
+      const query = (document.getElementById('searchQuestionInput')?.value || '').trim().toLowerCase();
+      const hideLive = state.examMode && !state.examSubmitted;
+      const grid = document.getElementById('paletteGrid');
+      grid.innerHTML = '';
+      let count = 0;
+      state.questions.forEach((q, idx) => {
+        if (query && !`${q.number} ${q.prompt} ${q.options.map(o => o.text).join(' ')}`.toLowerCase().includes(query)) return;
+        count++;
+        const b = document.createElement('button');
+        b.className = 'pal-btn';
+        if (idx === state.currentIndex) b.classList.add('current');
+        if (state.flagged[q.number]) b.classList.add('flagged');
+        const r = state.answers[idx];
+        if (r) {
+          if (hideLive) b.classList.add('neutral');
+          else if (r.isCorrect === true) b.classList.add('correct');
+          else if (r.isCorrect === false) b.classList.add('wrong');
+          else b.classList.add('neutral');
+        }
+        b.textContent = idx + 1;
+        b.onclick = () => jumpTo(idx);
+        grid.appendChild(b);
+      });
+      document.getElementById('paletteCount').textContent = query ? `${count}/${total}` : `${total} câu`;
+    }
+
+    function openAnswerKeyModal() { document.getElementById('answerKeyInput').value = ''; document.getElementById('answerKeyModal').classList.remove('hidden'); }
+    function closeAnswerKeyModal() { document.getElementById('answerKeyModal').classList.add('hidden'); }
+    function submitAnswerKey() {
+      const text = document.getElementById('answerKeyInput').value.trim();
+      if (!text) return;
+      const pairs = [...text.matchAll(/(?:Câu\s*)?(\d{1,4})\s*[.:\-)\s]\s*([A-Fa-f])(?![A-Za-zÀ-ỹ])/gi)];
+      const map = new Map();
+      if (pairs.length > 0) pairs.forEach(m => map.set(parseInt(m[1], 10), m[2].toUpperCase()));
+      else {
+        const letters = text.match(/\b([A-Fa-f])\b/g) || [];
+        state.originalQuestions.forEach((q, i) => { if (letters[i]) map.set(q.number, letters[i].toUpperCase()); });
+      }
+      state.originalQuestions.forEach(q => { if (map.has(q.number)) q.answer = map.get(q.number); });
+      state.questions.forEach(q => { if (map.has(q.number)) q.answer = map.get(q.number); });
+      state.answers = {};
+      persistSession();
+      closeAnswerKeyModal();
+      renderAll();
+    }
+
+    function openAiModal() {
+      document.getElementById('geminiKeyInput').value = localStorage.getItem(API_KEY_STORAGE) || '';
+      document.getElementById('aiStatusBox').classList.add('hidden');
+      document.getElementById('btnStartAi').disabled = false;
+      document.getElementById('aiSolverModal').classList.remove('hidden');
+    }
+    function closeAiModal() { document.getElementById('aiSolverModal').classList.add('hidden'); }
+
+    async function runAiSolver() {
+      const apiKey = document.getElementById('geminiKeyInput').value.trim();
+      const model = document.getElementById('geminiModelSelect').value;
+      const status = document.getElementById('aiStatusBox');
+      const btn = document.getElementById('btnStartAi');
+      if (!apiKey) { status.className = 'feedback wrong'; status.textContent = 'Nhập Gemini API Key.'; status.classList.remove('hidden'); return; }
+
+      const unanswered = state.originalQuestions.filter(q => !q.answer);
+      if (unanswered.length === 0) { closeAiModal(); return; }
+      btn.disabled = true;
+
+      try {
+        for (let i = 0; i < unanswered.length; i += 15) {
+          const batch = unanswered.slice(i, i + 15);
+          status.className = 'feedback info';
+          status.textContent = `Đang giải ${i + 1}–${Math.min(i + 15, unanswered.length)} / ${unanswered.length} câu...`;
+          status.classList.remove('hidden');
+
+          const promptItems = batch.map(q => `Câu ${q.number}: ${q.prompt}\n` + q.options.map(o => `${o.label}. ${o.text}`).join('\n')).join('\n\n');
+          const instruction = `Chọn 1 đáp án đúng nhất cho mỗi câu. Trả về JSON array dạng [{"number":1,"answer":"A","explanation":"..."}]:\n\n${promptItems}`;
+
+          let resp = null;
+          for (let attempt = 0; attempt < 4; attempt++) {
+            resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: instruction }] }],
+                generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+              })
+            });
+            if ([429, 500, 502, 503, 504].includes(resp.status)) {
+              await new Promise(r => setTimeout(r, 3000 * (2 ** attempt)));
+              continue;
+            }
+            break;
+          }
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          const raw = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+          const items = JSON.parse(raw);
+          const map = new Map(items.map(it => [Number(it.number), it]));
+          [state.originalQuestions, state.questions].forEach(list => {
+            list.forEach(q => {
+              const found = map.get(Number(q.number));
+              if (found && found.answer) {
+                q.answer = String(found.answer).trim().toUpperCase()[0];
+                if (found.explanation && !q.explanation) q.explanation = String(found.explanation).trim();
+              }
+            });
+          });
+          localStorage.setItem(API_KEY_STORAGE, apiKey);
+          persistSession();
+          renderAll();
+        }
+        status.className = 'feedback correct';
+        status.textContent = '✓ Đã giải xong!';
+        setTimeout(() => { closeAiModal(); renderAll(); }, 800);
+      } catch (e) {
+        status.className = 'feedback wrong';
+        status.textContent = 'Lỗi AI: ' + e.message;
+        btn.disabled = false;
+      }
+    }
+
+    async function copyAiPrompt() {
+      const unanswered = state.originalQuestions.filter(q => !q.answer);
+      if (unanswered.length === 0) return;
+      const text = 'Giải trắc nghiệm, chỉ trả về bảng đáp án dạng 1. A, 2. B...\n\n' +
+        unanswered.map(q => `Câu ${q.number}. ${q.prompt}\n` + q.options.map(o => `${o.label}. ${o.text}`).join('\n')).join('\n\n');
+      document.getElementById('promptOutput').value = text;
+      try { await navigator.clipboard.writeText(text); } catch (e) {}
+      document.getElementById('promptModal').classList.remove('hidden');
+    }
+    function closePromptModal() { document.getElementById('promptModal').classList.add('hidden'); }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
