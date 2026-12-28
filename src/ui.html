@@ -644,7 +644,8 @@
       <p class="subtitle">Chọn file Word (.docx), PDF (.pdf) hoặc Text (.txt) có câu hỏi và đáp án để ôn tập ngay lập tức.</p>
 
       <div class="upload-actions">
-        <button class="btn btn-primary btn-lg" onclick="pickFile()">📂 Chọn file (.docx, .pdf, .txt)</button>
+        <button class="btn btn-primary btn-lg" onclick="pickFile()">📂 Chọn đề có sẵn (.docx, .pdf, .txt)</button>
+        <button class="btn btn-warn btn-lg" onclick="openStudioModal()">🎓 Chuyển Slide / PDF (Kiểu NotebookLM)</button>
         <button class="btn btn-outline btn-lg" onclick="togglePasteBox()">📋 Dán văn bản câu hỏi</button>
       </div>
 
@@ -752,6 +753,66 @@
       <div class="modal-actions">
         <button class="btn btn-outline" id="btnCancelAi" onclick="closeAiModal()">Đóng</button>
         <button class="btn btn-primary" id="btnStartAi" onclick="runAiSolver()">Bắt đầu giải</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Studio Kiểu NotebookLM: Chuyển Slide / PDF thành Kiến thức hoặc Trắc nghiệm -->
+  <div id="studioModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:680px; max-height:90vh; overflow-y:auto;">
+      <h3>🎓 Chuyển Slide / PDF thành Kiến thức & Trắc nghiệm</h3>
+      <p>Hoạt động theo cơ chế <strong>Source-Grounded (kiểu NotebookLM)</strong>: AI chỉ bám sát 100% nội dung trong tài liệu của bạn, không tự bịa ngoài nguồn và luôn kèm trích dẫn <code>[Slide X]</code> / <code>[Trang X]</code>.</p>
+
+      <div style="display:grid; gap:10px; margin-bottom:12px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="pickStudioSource()">📂 Chọn Slide (.pptx) hoặc PDF / Word</button>
+          <span id="studioFileInfo" style="font-size:13px; color:var(--muted);">Chưa chọn tài liệu nào</span>
+        </div>
+
+        <input id="studioApiKey" type="password" placeholder="Gemini API Key (AIza...)" style="width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px;" />
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+          <select id="studioModel" style="padding:9px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:#fff;">
+            <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Nhanh)</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash (Cân bằng)</option>
+          </select>
+          <select id="studioNumQuestions" style="padding:9px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:#fff;">
+            <option value="10">10 câu trắc nghiệm</option>
+            <option value="20" selected>20 câu trắc nghiệm</option>
+            <option value="30">30 câu trắc nghiệm</option>
+            <option value="40">40 câu trắc nghiệm</option>
+            <option value="50">50 câu trắc nghiệm</option>
+          </select>
+          <select id="studioDifficulty" style="padding:9px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:#fff;">
+            <option value="Cơ bản - Dễ nhớ">Mức độ: Cơ bản</option>
+            <option value="Trung bình - Khá" selected>Mức độ: Trung bình</option>
+            <option value="Vận dụng - Nâng cao">Mức độ: Nâng cao</option>
+          </select>
+        </div>
+
+        <input id="studioFocus" type="text" placeholder="Trọng tâm tùy chọn (vd: Chỉ tập trung chương 2, bỏ qua phần giới thiệu...)" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13.5px;" />
+      </div>
+
+      <div id="studioStatus" class="feedback-box info hidden" style="margin-bottom:10px;"></div>
+
+      <div id="studioNotesResult" class="hidden" style="margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:14px;">📖 Bảng tóm tắt kiến thức (kèm trích dẫn nguồn):</strong>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline" onclick="copyStudioNotes()">📋 Copy</button>
+            <button class="btn btn-outline" onclick="exportStudioNotes()">💾 Xuất .docx/.md</button>
+          </div>
+        </div>
+        <textarea id="studioNotesText" readonly style="min-height:240px; font-size:13.5px; line-height:1.6;"></textarea>
+      </div>
+
+      <div class="modal-actions" style="justify-content:space-between; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="closeStudioModal()">Đóng</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" id="btnGenNotes" onclick="runStudioNotes()" disabled>📖 Tóm tắt thông tin</button>
+          <button class="btn btn-primary" id="btnGenQuiz" onclick="runStudioQuiz()" disabled>📝 Tạo đề trắc nghiệm</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1460,6 +1521,141 @@
 
     function closePromptModal() {
       document.getElementById('promptModal').classList.add('hidden');
+    }
+
+    const studioState = {
+      sourceText: '',
+      fileName: '',
+      notesText: '',
+    };
+
+    async function openStudioModal() {
+      const savedKey = await window.pywebview.api.get_saved_api_key();
+      document.getElementById('studioApiKey').value = savedKey || '';
+      document.getElementById('studioStatus').classList.add('hidden');
+      document.getElementById('studioModal').classList.remove('hidden');
+    }
+
+    function closeStudioModal() {
+      document.getElementById('studioModal').classList.add('hidden');
+    }
+
+    async function pickStudioSource() {
+      const status = document.getElementById('studioStatus');
+      status.classList.add('hidden');
+      const res = await window.pywebview.api.pick_source_document();
+      if (!res || res.cancelled) return;
+      if (res.error) {
+        status.className = 'feedback-box wrong';
+        status.textContent = res.error;
+        status.classList.remove('hidden');
+        return;
+      }
+      studioState.sourceText = res.source_text || '';
+      studioState.fileName = res.file_name || 'Tài liệu';
+      document.getElementById('studioFileInfo').textContent =
+        `✓ ${studioState.fileName} (${res.section_count} phần/slide/trang • ${res.char_count.toLocaleString()} ký tự)`;
+      document.getElementById('btnGenNotes').disabled = false;
+      document.getElementById('btnGenQuiz').disabled = false;
+    }
+
+    async function runStudioNotes() {
+      const apiKey = document.getElementById('studioApiKey').value.trim();
+      const model = document.getElementById('studioModel').value;
+      const focus = document.getElementById('studioFocus').value.trim();
+      const status = document.getElementById('studioStatus');
+      if (!studioState.sourceText) return;
+      if (!apiKey) {
+        status.className = 'feedback-box wrong';
+        status.textContent = 'Vui lòng nhập Gemini API Key.';
+        status.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('btnGenNotes').disabled = true;
+      document.getElementById('btnGenQuiz').disabled = true;
+      status.className = 'feedback-box info';
+      status.textContent = 'Đang phân tích tài liệu nguồn và tổng hợp kiến thức có trích dẫn...';
+      status.classList.remove('hidden');
+
+      try {
+        const res = await window.pywebview.api.generate_notes_from_source(
+          studioState.sourceText, apiKey, model, focus
+        );
+        if (res.error) {
+          status.className = 'feedback-box wrong';
+          status.textContent = res.error;
+        } else {
+          studioState.notesText = res.notes || '';
+          document.getElementById('studioNotesText').value = studioState.notesText;
+          document.getElementById('studioNotesResult').classList.remove('hidden');
+          status.className = 'feedback-box correct';
+          status.textContent = '✓ Đã tổng hợp xong kiến thức chuẩn theo tài liệu!';
+        }
+      } catch (e) {
+        status.className = 'feedback-box wrong';
+        status.textContent = 'Lỗi: ' + e;
+      } finally {
+        document.getElementById('btnGenNotes').disabled = false;
+        document.getElementById('btnGenQuiz').disabled = false;
+      }
+    }
+
+    async function runStudioQuiz() {
+      const apiKey = document.getElementById('studioApiKey').value.trim();
+      const model = document.getElementById('studioModel').value;
+      const numQ = parseInt(document.getElementById('studioNumQuestions').value, 10) || 20;
+      const difficulty = document.getElementById('studioDifficulty').value;
+      const focus = document.getElementById('studioFocus').value.trim();
+      const status = document.getElementById('studioStatus');
+      if (!studioState.sourceText) return;
+      if (!apiKey) {
+        status.className = 'feedback-box wrong';
+        status.textContent = 'Vui lòng nhập Gemini API Key.';
+        status.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('btnGenNotes').disabled = true;
+      document.getElementById('btnGenQuiz').disabled = true;
+      status.className = 'feedback-box info';
+      status.textContent = `Đang tạo ${numQ} câu trắc nghiệm bám sát 100% tài liệu nguồn...`;
+      status.classList.remove('hidden');
+
+      try {
+        const res = await window.pywebview.api.generate_quiz_from_source_doc(
+          studioState.sourceText, apiKey, numQ, difficulty, model, focus, studioState.fileName
+        );
+        if (res.error) {
+          status.className = 'feedback-box wrong';
+          status.textContent = res.error;
+        } else if (!res.questions || res.questions.length === 0) {
+          status.className = 'feedback-box wrong';
+          status.textContent = 'Không tạo được câu hỏi từ tài liệu này.';
+        } else {
+          closeStudioModal();
+          initQuiz(res);
+        }
+      } catch (e) {
+        status.className = 'feedback-box wrong';
+        status.textContent = 'Lỗi: ' + e;
+      } finally {
+        document.getElementById('btnGenNotes').disabled = false;
+        document.getElementById('btnGenQuiz').disabled = false;
+      }
+    }
+
+    async function copyStudioNotes() {
+      if (!studioState.notesText) return;
+      try {
+        await navigator.clipboard.writeText(studioState.notesText);
+        alert('Đã copy bảng tóm tắt vào clipboard!');
+      } catch (e) {}
+    }
+
+    async function exportStudioNotes() {
+      if (!studioState.notesText) return;
+      const res = await window.pywebview.api.export_notes(studioState.notesText, studioState.fileName);
+      if (res && res.path) alert('Đã lưu tóm tắt tại:\n' + res.path);
+      else if (res && res.error) alert(res.error);
     }
 
     function escapeHtml(str) {

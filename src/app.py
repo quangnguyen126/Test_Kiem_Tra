@@ -18,6 +18,12 @@ from ai_solver import (
     solve_batch_with_gemini,
 )
 from parser import apply_answer_key_text, export_quiz_to_file, parse_file, parse_text
+from study_generator import (
+    export_notes_to_file,
+    extract_source_document,
+    generate_quiz_from_source,
+    generate_study_notes,
+)
 
 
 def _get_resource_path(relative_name: str) -> Path:
@@ -118,6 +124,84 @@ class QuizApi:
     def clear_quiz_session(self) -> bool:
         clear_session()
         return True
+
+    def pick_source_document(self) -> dict:
+        if self._window is None:
+            return {"error": "Cửa sổ ứng dụng chưa sẵn sàng."}
+        dialog_type = (
+            webview.FileDialog.OPEN
+            if hasattr(webview, "FileDialog")
+            else webview.OPEN_DIALOG
+        )
+        file_types = ("Slide & Tài liệu (*.pptx;*.pdf;*.docx;*.txt;*.md)", "Tất cả tệp (*.*)")
+        result = self._window.create_file_dialog(
+            dialog_type,
+            allow_multiple=False,
+            file_types=file_types,
+        )
+        if not result:
+            return {"cancelled": True}
+        file_path = result[0] if isinstance(result, (list, tuple)) else result
+        try:
+            return extract_source_document(file_path)
+        except Exception as exc:
+            return {"error": f"Không thể đọc tài liệu nguồn: {exc}"}
+
+    def generate_notes_from_source(self, source_text: str, api_key: str, model: str = "gemini-3.5-flash-lite", focus: str = "") -> dict:
+        try:
+            notes = generate_study_notes(source_text, api_key=api_key, model=model, focus=focus)
+            save_api_key(api_key)
+            return {"notes": notes}
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def generate_quiz_from_source_doc(
+        self,
+        source_text: str,
+        api_key: str,
+        num_questions: int = 20,
+        difficulty: str = "Trung bình - Khá",
+        model: str = "gemini-3.5-flash-lite",
+        focus: str = "",
+        file_name: str = "Đề từ tài liệu",
+    ) -> dict:
+        try:
+            res = generate_quiz_from_source(
+                source_text=source_text,
+                api_key=api_key,
+                num_questions=num_questions,
+                difficulty=difficulty,
+                model=model,
+                focus=focus,
+                file_name=file_name,
+            )
+            save_api_key(api_key)
+            return res
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def export_notes(self, notes_text: str, title: str = "Tom_tat_kien_thuc") -> dict:
+        if self._window is None:
+            return {"error": "Cửa sổ ứng dụng chưa sẵn sàng."}
+        dialog_type = (
+            webview.FileDialog.SAVE
+            if hasattr(webview, "FileDialog")
+            else webview.SAVE_DIALOG
+        )
+        safe_name = Path(title).stem or "Tom_tat_kien_thuc"
+        result = self._window.create_file_dialog(
+            dialog_type,
+            save_filename=f"{safe_name}_tom_tat.docx",
+            file_types=("Word Document (*.docx)", "Markdown / Text (*.md;*.txt)"),
+        )
+        if not result:
+            return {"cancelled": True}
+        out_path = result[0] if isinstance(result, (list, tuple)) else result
+        try:
+            saved = export_notes_to_file(notes_text, out_path, title=safe_name)
+            return {"path": saved}
+        except Exception as exc:
+            return {"error": f"Không thể xuất tóm tắt: {exc}"}
 
 
 def main() -> None:

@@ -208,5 +208,61 @@ public class MainActivity extends AppCompatActivity {
                 return "{\"error\":\"Không thể đọc file .docx: " + e.getMessage().replace("\"", "'") + "\"}";
             }
         }
+
+        @JavascriptInterface
+        public String extractPptxText(String base64) {
+            try {
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                java.util.TreeMap<Integer, String> slidesMap = new java.util.TreeMap<>();
+
+                try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+                    ZipEntry entry;
+                    while ((entry = zis.getNextEntry()) != null) {
+                        String name = entry.getName();
+                        if (name.startsWith("ppt/slides/slide") && name.endsWith(".xml")) {
+                            String numStr = name.replace("ppt/slides/slide", "").replace(".xml", "");
+                            int slideNum;
+                            try {
+                                slideNum = Integer.parseInt(numStr);
+                            } catch (NumberFormatException nfe) {
+                                continue;
+                            }
+                            XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
+                            factory.setNamespaceAware(false);
+                            XmlPullParser parser = factory.newPullParser();
+                            parser.setInput(new InputStreamReader(zis, StandardCharsets.UTF_8));
+
+                            StringBuilder sb = new StringBuilder();
+                            int ev = parser.getEventType();
+                            while (ev != XmlPullParser.END_DOCUMENT) {
+                                if (ev == XmlPullParser.START_TAG && "a:t".equals(parser.getName())) {
+                                    String t = parser.nextText().trim();
+                                    if (!t.isEmpty()) {
+                                        if (sb.length() > 0) sb.append("\n");
+                                        sb.append(t);
+                                    }
+                                }
+                                ev = parser.next();
+                            }
+                            if (sb.length() > 0) {
+                                slidesMap.put(slideNum, "[Slide " + slideNum + "]\n" + sb);
+                            }
+                        }
+                    }
+                }
+
+                StringBuilder result = new StringBuilder();
+                for (String val : slidesMap.values()) {
+                    if (result.length() > 0) result.append("\n\n");
+                    result.append(val);
+                }
+                JSONObject out = new JSONObject();
+                out.put("text", result.toString());
+                out.put("sections", slidesMap.size());
+                return out.toString();
+            } catch (Exception e) {
+                return "{\"error\":\"Không thể đọc file .pptx: " + e.getMessage().replace("\"", "'") + "\"}";
+            }
+        }
     }
 }

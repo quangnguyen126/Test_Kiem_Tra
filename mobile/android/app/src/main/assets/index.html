@@ -203,7 +203,8 @@
 
       <input type="file" id="fileInput" accept=".docx,.txt,.md" class="hidden" onchange="handleFileSelect(event)" />
       <div style="display:grid; gap:10px; margin-bottom:14px;">
-        <button class="btn btn-primary" style="padding:12px;" onclick="document.getElementById('fileInput').click()">📂 Chọn file (.docx, .txt)</button>
+        <button class="btn btn-primary" style="padding:12px;" onclick="document.getElementById('fileInput').click()">📂 Chọn đề có sẵn (.docx, .txt)</button>
+        <button class="btn btn-warn" style="padding:12px;" onclick="openStudioModal()">🎓 Chuyển Slide / PDF (Kiểu NotebookLM)</button>
         <button class="btn btn-outline" style="padding:12px;" onclick="togglePasteBox()">📋 Dán văn bản câu hỏi</button>
       </div>
 
@@ -295,6 +296,44 @@
       <textarea id="promptOutput" readonly></textarea>
       <div class="modal-actions">
         <button class="btn btn-primary" onclick="closePromptModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="studioModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-height:88vh; overflow-y:auto;">
+      <h3>🎓 Chuyển Slide / PDF (Kiểu NotebookLM)</h3>
+      <p>Chỉ bám sát 100% nội dung trong Slide (.pptx), PDF hoặc Word của bạn và kèm trích dẫn nguồn.</p>
+      <input type="file" id="studioFileInput" accept=".pptx,.pdf,.docx,.txt,.md" class="hidden" onchange="handleStudioFile(event)" />
+      <div style="display:grid; gap:8px; margin-bottom:10px;">
+        <button class="btn btn-outline" onclick="document.getElementById('studioFileInput').click()">📂 Chọn Slide (.pptx) / PDF / Word</button>
+        <div id="studioFileInfo" style="font-size:12.5px; color:var(--muted);">Chưa chọn tài liệu</div>
+        <input id="studioApiKey" type="password" placeholder="Gemini API Key (AIza...)" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <select id="studioModel">
+            <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+          </select>
+          <select id="studioNumQuestions">
+            <option value="10">10 câu</option>
+            <option value="20" selected>20 câu</option>
+            <option value="30">30 câu</option>
+            <option value="40">40 câu</option>
+          </select>
+        </div>
+        <input id="studioFocus" type="text" placeholder="Trọng tâm tùy chọn (vd: Chương 2...)" />
+      </div>
+      <div id="studioStatus" class="feedback info hidden"></div>
+      <div id="studioNotesBox" class="hidden" style="margin-top:8px;">
+        <textarea id="studioNotesOutput" readonly style="min-height:180px; font-size:13px;"></textarea>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="closeStudioModal()">Đóng</button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-outline" id="btnMobileNotes" onclick="runMobileStudio('notes')" disabled>📖 Tóm tắt</button>
+          <button class="btn btn-primary" id="btnMobileQuiz" onclick="runMobileStudio('quiz')" disabled>📝 Tạo đề</button>
+        </div>
       </div>
     </div>
   </div>
@@ -931,6 +970,181 @@
       document.getElementById('promptModal').classList.remove('hidden');
     }
     function closePromptModal() { document.getElementById('promptModal').classList.add('hidden'); }
+
+    const mobileStudio = { fileName: '', sourceText: '', pdfBase64: '' };
+
+    function openStudioModal() {
+      document.getElementById('studioApiKey').value = localStorage.getItem(API_KEY_STORAGE) || '';
+      document.getElementById('studioStatus').classList.add('hidden');
+      document.getElementById('studioModal').classList.remove('hidden');
+    }
+    function closeStudioModal() { document.getElementById('studioModal').classList.add('hidden'); }
+
+    async function handleStudioFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('studioStatus');
+      status.classList.add('hidden');
+      mobileStudio.fileName = file.name;
+      mobileStudio.sourceText = '';
+      mobileStudio.pdfBase64 = '';
+      const lower = file.name.toLowerCase();
+
+      if (lower.endsWith('.pdf')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          mobileStudio.pdfBase64 = String(reader.result).split(',')[1] || '';
+          document.getElementById('studioFileInfo').textContent = `✓ ${file.name} (PDF sẵn sàng)`;
+          document.getElementById('btnMobileNotes').disabled = false;
+          document.getElementById('btnMobileQuiz').disabled = false;
+        };
+        reader.readAsDataURL(file);
+      } else if (lower.endsWith('.pptx')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const b64 = String(reader.result).split(',')[1] || '';
+          if (window.AndroidBridge && window.AndroidBridge.extractPptxText) {
+            const res = JSON.parse(window.AndroidBridge.extractPptxText(b64));
+            if (res.error) {
+              status.className = 'feedback wrong'; status.textContent = res.error; status.classList.remove('hidden'); return;
+            }
+            mobileStudio.sourceText = res.text || '';
+            document.getElementById('studioFileInfo').textContent = `✓ ${file.name} (${res.sections} slide)`;
+            document.getElementById('btnMobileNotes').disabled = false;
+            document.getElementById('btnMobileQuiz').disabled = false;
+          }
+        };
+        reader.readAsDataURL(file);
+      } else if (lower.endsWith('.docx')) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const b64 = String(reader.result).split(',')[1] || '';
+          if (window.AndroidBridge && window.AndroidBridge.extractDocxJson) {
+            const res = JSON.parse(window.AndroidBridge.extractDocxJson(b64));
+            if (res.error) {
+              status.className = 'feedback wrong'; status.textContent = res.error; status.classList.remove('hidden'); return;
+            }
+            mobileStudio.sourceText = (res.paragraphs || []).map(p => p.text).join('\n');
+            document.getElementById('studioFileInfo').textContent = `✓ ${file.name}`;
+            document.getElementById('btnMobileNotes').disabled = false;
+            document.getElementById('btnMobileQuiz').disabled = false;
+          }
+        };
+        reader.readAsDataURL(file);
+      } else {
+        mobileStudio.sourceText = await file.text();
+        document.getElementById('studioFileInfo').textContent = `✓ ${file.name}`;
+        document.getElementById('btnMobileNotes').disabled = false;
+        document.getElementById('btnMobileQuiz').disabled = false;
+      }
+      event.target.value = '';
+    }
+
+    async function callStudioGemini(parts, model, apiKey, genConfig) {
+      const fallbacks = [model, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+      for (const m of [...new Set(fallbacks)]) {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }], generationConfig: genConfig })
+        });
+        if (resp.ok) return await resp.json();
+        if (![404, 429, 500, 502, 503, 504].includes(resp.status)) throw new Error(`HTTP ${resp.status}`);
+      }
+      throw new Error('Các model AI đều đang bận, thử lại sau ít phút.');
+    }
+
+    async function runMobileStudio(mode) {
+      const apiKey = document.getElementById('studioApiKey').value.trim();
+      const model = document.getElementById('studioModel').value;
+      const numQ = parseInt(document.getElementById('studioNumQuestions').value, 10) || 20;
+      const focus = document.getElementById('studioFocus').value.trim();
+      const status = document.getElementById('studioStatus');
+      if (!apiKey) { status.className = 'feedback wrong'; status.textContent = 'Nhập Gemini API Key.'; status.classList.remove('hidden'); return; }
+
+      document.getElementById('btnMobileNotes').disabled = true;
+      document.getElementById('btnMobileQuiz').disabled = true;
+      status.className = 'feedback info';
+      status.textContent = mode === 'notes' ? 'Đang tóm tắt có trích dẫn nguồn...' : `Đang tạo ${numQ} câu trắc nghiệm từ tài liệu...`;
+      status.classList.remove('hidden');
+
+      try {
+        const parts = [];
+        const focusTxt = focus ? `\nTrọng tâm: ${focus}` : '';
+        if (mode === 'notes') {
+          parts.push({
+            text: `Bạn là trợ lý học tập kiểu NotebookLM (Source-Grounded). CHỈ dùng thông tin trong tài liệu nguồn, không bịa đặt. Mọi ý phải trích dẫn [Slide X] hoặc [Trang X]. Trình bày bằng tiếng Việt: Tóm tắt tổng quan, Kiến thức trọng tâm, Thuật ngữ, Điểm dễ nhầm.${focusTxt}`
+          });
+        } else {
+          parts.push({
+            text: `Tạo đúng ${numQ} câu trắc nghiệm 4 lựa chọn A/B/C/D bám sát 100% tài liệu nguồn (không bịa ngoài nguồn). Phần explanation BẮT BUỘC ghi trích dẫn [Slide X] hoặc [Trang X].${focusTxt}`
+          });
+        }
+
+        if (mobileStudio.pdfBase64) {
+          parts.push({ inlineData: { mimeType: 'application/pdf', data: mobileStudio.pdfBase64 } });
+        } else {
+          parts.push({ text: `=== TÀI LIỆU NGUỒN ===\n${mobileStudio.sourceText.slice(0, 100000)}` });
+        }
+
+        const genConfig = mode === 'notes'
+          ? { temperature: 0.15 }
+          : {
+              temperature: 0.2,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    number: { type: 'INTEGER' },
+                    prompt: { type: 'STRING' },
+                    optionA: { type: 'STRING' },
+                    optionB: { type: 'STRING' },
+                    optionC: { type: 'STRING' },
+                    optionD: { type: 'STRING' },
+                    answer: { type: 'STRING' },
+                    explanation: { type: 'STRING' }
+                  },
+                  required: ['number', 'prompt', 'optionA', 'optionB', 'optionC', 'optionD', 'answer', 'explanation']
+                }
+              }
+            };
+
+        const data = await callStudioGemini(parts, model, apiKey, genConfig);
+        localStorage.setItem(API_KEY_STORAGE, apiKey);
+        const raw = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+
+        if (mode === 'notes') {
+          document.getElementById('studioNotesOutput').value = raw;
+          document.getElementById('studioNotesBox').classList.remove('hidden');
+          status.className = 'feedback correct';
+          status.textContent = '✓ Đã tóm tắt xong!';
+        } else {
+          const items = JSON.parse(raw);
+          const questions = items.map((it, idx) => ({
+            number: idx + 1,
+            prompt: String(it.prompt || '').trim(),
+            options: [
+              { label: 'A', text: String(it.optionA || '').trim() },
+              { label: 'B', text: String(it.optionB || '').trim() },
+              { label: 'C', text: String(it.optionC || '').trim() },
+              { label: 'D', text: String(it.optionD || '').trim() },
+            ],
+            answer: String(it.answer || '').trim().toUpperCase()[0],
+            explanation: String(it.explanation || '').trim(),
+          })).filter(q => q.prompt && q.answer);
+          closeStudioModal();
+          initQuiz({ file_name: mobileStudio.fileName, questions });
+        }
+      } catch (e) {
+        status.className = 'feedback wrong';
+        status.textContent = 'Lỗi: ' + e.message;
+      } finally {
+        document.getElementById('btnMobileNotes').disabled = false;
+        document.getElementById('btnMobileQuiz').disabled = false;
+      }
+    }
 
     function escapeHtml(s) {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
