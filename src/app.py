@@ -133,7 +133,7 @@ class QuizApi:
             if hasattr(webview, "FileDialog")
             else webview.OPEN_DIALOG
         )
-        file_types = ("Slide & Tài liệu (*.pptx;*.pdf;*.docx;*.txt;*.md)", "Tất cả tệp (*.*)")
+        file_types = ("Slide và Tài liệu (*.pptx;*.pdf;*.docx;*.txt;*.md)", "Tất cả tệp (*.*)")
         result = self._window.create_file_dialog(
             dialog_type,
             allow_multiple=False,
@@ -194,7 +194,7 @@ class QuizApi:
         result = self._window.create_file_dialog(
             dialog_type,
             save_filename=f"{safe_name}_tom_tat.docx",
-            file_types=("Word Document (*.docx)", "Markdown / Text (*.md;*.txt)"),
+            file_types=("Word Document (*.docx)", "Markdown or Text (*.md;*.txt)"),
         )
         if not result:
             return {"cancelled": True}

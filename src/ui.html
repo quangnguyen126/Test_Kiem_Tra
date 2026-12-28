@@ -1547,20 +1547,26 @@
     async function pickStudioSource() {
       const status = document.getElementById('studioStatus');
       status.classList.add('hidden');
-      const res = await window.pywebview.api.pick_source_document();
-      if (!res || res.cancelled) return;
-      if (res.error) {
+      try {
+        const res = await window.pywebview.api.pick_source_document();
+        if (!res || res.cancelled) return;
+        if (res.error) {
+          status.className = 'feedback-box wrong';
+          status.textContent = res.error;
+          status.classList.remove('hidden');
+          return;
+        }
+        studioState.sourceText = res.source_text || '';
+        studioState.fileName = res.file_name || 'Tài liệu';
+        document.getElementById('studioFileInfo').textContent =
+          `✓ ${studioState.fileName} (${res.section_count} phần/slide/trang • ${res.char_count.toLocaleString()} ký tự)`;
+        document.getElementById('btnGenNotes').disabled = false;
+        document.getElementById('btnGenQuiz').disabled = false;
+      } catch (e) {
         status.className = 'feedback-box wrong';
-        status.textContent = res.error;
+        status.textContent = 'Lỗi chọn tệp: ' + e;
         status.classList.remove('hidden');
-        return;
       }
-      studioState.sourceText = res.source_text || '';
-      studioState.fileName = res.file_name || 'Tài liệu';
-      document.getElementById('studioFileInfo').textContent =
-        `✓ ${studioState.fileName} (${res.section_count} phần/slide/trang • ${res.char_count.toLocaleString()} ký tự)`;
-      document.getElementById('btnGenNotes').disabled = false;
-      document.getElementById('btnGenQuiz').disabled = false;
     }
 
     async function runStudioNotes() {
