@@ -792,6 +792,10 @@
         </div>
 
         <input id="studioFocus" type="text" placeholder="Trọng tâm tùy chọn (vd: Chỉ tập trung chương 2, bỏ qua phần giới thiệu...)" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:10px; font-size:13.5px;" />
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); cursor:pointer;">
+          <input id="studioVerifyMode" type="checkbox" checked style="width:16px; height:16px;" />
+          <span><strong>Thẩm định 2 vòng (Khuyên dùng):</strong> AI tự đối chiếu lại tài liệu để lọc câu mơ hồ, cân bằng độ dài A/B/C/D chuẩn đề thi thật.</span>
+        </label>
       </div>
 
       <div id="studioStatus" class="feedback-box info hidden" style="margin-bottom:10px;"></div>
@@ -1606,6 +1610,7 @@
       const numQ = parseInt(document.getElementById('studioNumQuestions').value, 10) || 20;
       const difficulty = document.getElementById('studioDifficulty').value;
       const focus = document.getElementById('studioFocus').value.trim();
+      const verifyMode = document.getElementById('studioVerifyMode').checked;
       const status = document.getElementById('studioStatus');
       if (!studioState.sourceText) return;
       if (!apiKey) {
@@ -1617,12 +1622,14 @@
       document.getElementById('btnGenNotes').disabled = true;
       document.getElementById('btnGenQuiz').disabled = true;
       status.className = 'feedback-box info';
-      status.textContent = `Đang tạo ${numQ} câu trắc nghiệm bám sát 100% tài liệu nguồn...`;
+      status.textContent = verifyMode
+        ? `Đang tạo & thẩm định 2 vòng ${numQ} câu trắc nghiệm chuẩn đề thi từ toàn bộ tài liệu...`
+        : `Đang tạo ${numQ} câu trắc nghiệm bám sát 100% tài liệu nguồn...`;
       status.classList.remove('hidden');
 
       try {
         const res = await window.pywebview.api.generate_quiz_from_source_doc(
-          studioState.sourceText, apiKey, numQ, difficulty, model, focus, studioState.fileName
+          studioState.sourceText, apiKey, numQ, difficulty, model, focus, studioState.fileName, verifyMode
         );
         if (res.error) {
           status.className = 'feedback-box wrong';

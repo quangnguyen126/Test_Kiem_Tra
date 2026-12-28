@@ -1077,7 +1077,7 @@
           });
         } else {
           parts.push({
-            text: `Tạo đúng ${numQ} câu trắc nghiệm 4 lựa chọn A/B/C/D bám sát 100% tài liệu nguồn (không bịa ngoài nguồn). Phần explanation BẮT BUỘC ghi trích dẫn [Slide X] hoặc [Trang X].${focusTxt}`
+            text: `Bạn là Giảng viên biên soạn ĐỀ THI TRẮC NGHIỆM CHÍNH THỨC (Source-Grounded). CHỈ bám sát 100% tài liệu nguồn. Phân bổ: 35% khái niệm cốt lõi, 35% phân biệt/so sánh/nhận định ĐÚNG-SAI, 30% bản chất/tình huống. Độ dài 4 lựa chọn A/B/C/D phải tương đương nhau (không để đáp án đúng dài nhất), nhiễu hợp lý từ khái niệm gần kề. Tạo đúng ${numQ} câu trải đều toàn bộ tài liệu; explanation BẮT BUỘC trích dẫn [Slide X] hoặc [Trang X].${focusTxt}`
           });
         }
 
@@ -1103,7 +1103,7 @@
                     optionB: { type: 'STRING' },
                     optionC: { type: 'STRING' },
                     optionD: { type: 'STRING' },
-                    answer: { type: 'STRING' },
+                    answer: { type: 'STRING', enum: ['A', 'B', 'C', 'D'] },
                     explanation: { type: 'STRING' }
                   },
                   required: ['number', 'prompt', 'optionA', 'optionB', 'optionC', 'optionD', 'answer', 'explanation']
@@ -1122,18 +1122,33 @@
           status.textContent = '✓ Đã tóm tắt xong!';
         } else {
           const items = JSON.parse(raw);
-          const questions = items.map((it, idx) => ({
-            number: idx + 1,
-            prompt: String(it.prompt || '').trim(),
-            options: [
+          const labels = ['A', 'B', 'C', 'D'];
+          const questions = items.map((it, idx) => {
+            const rawStr = String(it.answer || '').trim().toUpperCase();
+            const mOpt = rawStr.match(/OPTION\s*([A-D])\b/) || rawStr.match(/^\(?([A-D])\)?/);
+            const rawAns = mOpt ? mOpt[1] : '';
+            const opts = [
               { label: 'A', text: String(it.optionA || '').trim() },
               { label: 'B', text: String(it.optionB || '').trim() },
               { label: 'C', text: String(it.optionC || '').trim() },
               { label: 'D', text: String(it.optionD || '').trim() },
-            ],
-            answer: String(it.answer || '').trim().toUpperCase()[0],
-            explanation: String(it.explanation || '').trim(),
-          })).filter(q => q.prompt && q.answer);
+            ];
+            const correctText = (opts.find(o => o.label === rawAns) || {}).text;
+            const texts = opts.map(o => o.text);
+            for (let k = texts.length - 1; k > 0; k--) {
+              const j = Math.floor(Math.random() * (k + 1));
+              [texts[k], texts[j]] = [texts[j], texts[k]];
+            }
+            const balancedOpts = texts.map((t, i) => ({ label: labels[i], text: t }));
+            const balancedAns = (balancedOpts.find(o => o.text === correctText) || {}).label || rawAns;
+            return {
+              number: idx + 1,
+              prompt: String(it.prompt || '').trim(),
+              options: balancedOpts,
+              answer: balancedAns,
+              explanation: String(it.explanation || '').trim(),
+            };
+          }).filter(q => q.prompt && q.answer);
           closeStudioModal();
           initQuiz({ file_name: mobileStudio.fileName, questions });
         }

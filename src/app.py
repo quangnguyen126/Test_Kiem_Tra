@@ -164,6 +164,7 @@ class QuizApi:
         model: str = "gemini-3.5-flash-lite",
         focus: str = "",
         file_name: str = "Đề từ tài liệu",
+        verify_mode: bool = True,
     ) -> dict:
         try:
             res = generate_quiz_from_source(
@@ -174,6 +175,7 @@ class QuizApi:
                 model=model,
                 focus=focus,
                 file_name=file_name,
+                verify_mode=verify_mode,
             )
             save_api_key(api_key)
             return res
